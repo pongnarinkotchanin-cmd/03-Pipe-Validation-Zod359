@@ -1,0 +1,116 @@
+@host = http://localhost:3000/v1
+
+### อ่านรายการอุปกรณ์หน้าแรก หน้าละ 3 รายการ ต้องได้ 200
+GET {{host}}/equipments?page=1&limit=3
+
+### กรองด้วย category และ status แบบคู่ ต้องได้ 200
+GET {{host}}/equipments?category=laptop&status=available
+
+### ค้นหาอุปกรณ์จากชื่อ ไม่แยกตัวพิมพ์ใหญ่เล็ก ต้องได้ 200
+GET {{host}}/equipments/search?q=กล้อง
+
+### อ่านอุปกรณ์รหัส 3 ต้องได้ 200
+GET {{host}}/equipments/3
+
+### page ไม่ถูกต้อง ต้องได้ 400
+GET {{host}}/equipments?page=0
+
+### limit ไม่ใช่จำนวนเต็ม ต้องได้ 400 และ errors ระบุ field "limit"
+GET {{host}}/equipments?limit=1.5
+
+### category ไม่อยู่ในรายการที่กำหนด ต้องได้ 400
+GET {{host}}/equipments?category=phone
+
+### limit เกินเพดาน ต้องได้ 400
+GET {{host}}/equipments?limit=100
+
+### คำค้นว่างหลัง trim() ต้องได้ 400
+GET {{host}}/equipments/search?q=%20%20
+
+### สร้างอุปกรณ์ใหม่ ต้องได้ 201
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "ไมโครโฟนไร้สาย",
+  "category": "camera",
+  "status": "available",
+  "pricePerDay": 300,
+  "year": 2569
+}
+
+### id จาก body ถูกตัดทิ้ง ต้องได้ 201 และใช้ id ที่ Service สร้าง
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "อุปกรณ์ใหม่",
+  "category": "camera",
+  "status": "available",
+  "pricePerDay": 250,
+  "year": 2569
+}
+
+### สร้างอุปกรณ์ที่ pricePerDay เกินช่วง ต้องได้ 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "อุปกรณ์ทดสอบ",
+  "category": "laptop",
+  "status": "available",
+  "pricePerDay": 6000,
+  "year": 2569
+}
+
+### status repair ต้องมี pricePerDay เป็น 0 ต้องได้ 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "อุปกรณ์ซ่อม",
+  "category": "camera",
+  "status": "repair",
+  "pricePerDay": 100,
+  "year": 2569
+}
+
+### แก้ราคายืมอุปกรณ์รหัส 3 ต้องได้ 200
+PATCH {{host}}/equipments/3
+Content-Type: application/json
+
+{
+  "pricePerDay": 175
+}
+
+### PATCH ว่างต้องได้ 400
+PATCH {{host}}/equipments/3
+Content-Type: application/json
+
+{}
+
+### PATCH id ต้องได้ 400 พร้อม errors สำหรับคีย์ที่ไม่รู้จักและข้อมูลว่าง
+PATCH {{host}}/equipments/3
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### PATCH ทำให้ repair มีราคา ต้องได้ 400
+PATCH {{host}}/equipments/2
+Content-Type: application/json
+
+{
+  "status": "repair"
+}
+
+### อ่านอุปกรณ์ที่ไม่มี ต้องได้ 404
+GET {{host}}/equipments/99
+
+### id ไม่ใช่จำนวนเต็ม ต้องได้ 400 จาก ParseIntPipe
+GET {{host}}/equipments/abc
+
+### ลบอุปกรณ์รหัส 11 ต้องได้ 204
+DELETE {{host}}/equipments/11

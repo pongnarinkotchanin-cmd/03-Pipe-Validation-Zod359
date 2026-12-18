@@ -1,0 +1,119 @@
+@host = http://localhost:3000/v1
+
+### อ่านรายการอาหารหน้าแรก หน้าละ 3 รายการ ต้องได้ 200
+GET {{host}}/menus?page=1&limit=3
+
+### กรองด้วย category และ maxPrice แบบคู่ ต้องได้ 200
+GET {{host}}/menus?category=noodle&maxPrice=55
+
+### ค้นหาอาหารหรือร้าน ไม่แยกตัวพิมพ์ใหญ่เล็ก ต้องได้ 200
+GET {{host}}/menus/search?q=แม่
+
+### อ่านเมนูรหัส 4 ต้องได้ 200
+GET {{host}}/menus/4
+
+### maxPrice ไม่ใช่จำนวนเต็มตั้งแต่ 0 ขึ้นไป ต้องได้ 400
+GET {{host}}/menus?maxPrice=-1
+
+### category ไม่อยู่ในรายการที่กำหนด ต้องได้ 400
+GET {{host}}/menus?category=unknown
+
+### page ต้องเป็นจำนวนเต็มตั้งแต่ 1 ต้องได้ 400
+GET {{host}}/menus?page=0
+
+### limit ต้องไม่เกิน 50 ต้องได้ 400
+GET {{host}}/menus?limit=100
+
+### ค้นหาโดยไม่ส่ง q ต้องได้ 400
+GET {{host}}/menus/search
+
+### คำค้นว่างหลัง trim() ต้องได้ 400
+GET {{host}}/menus/search?q=%20
+
+### สร้างเมนูใหม่ ต้องได้ 201
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ส้มตำไทย",
+  "shop": "ครัวแม่",
+  "category": "rice",
+  "price": 45,
+  "spicyLevel": 3
+}
+
+### id จาก body ถูกตัดทิ้ง ต้องได้ 201 และใช้ id ที่ Service สร้าง
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "ข้าวผัดทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "rice",
+  "price": 45,
+  "spicyLevel": 0
+}
+
+### สร้างเมนู category ไม่ถูกต้อง ต้องได้ 400
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "fastfood",
+  "price": 50,
+  "spicyLevel": 1
+}
+
+### เครื่องดื่มต้องมี spicyLevel เป็น 0 ต้องได้ 400
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ชาเผ็ด",
+  "shop": "ร้านทดสอบ",
+  "category": "drink",
+  "price": 45,
+  "spicyLevel": 1
+}
+
+### แก้ราคาของเมนูรหัส 4 ต้องได้ 200
+PATCH {{host}}/menus/4
+Content-Type: application/json
+
+{
+  "price": 65
+}
+
+### PATCH ว่างต้องได้ 400
+PATCH {{host}}/menus/4
+Content-Type: application/json
+
+{}
+
+### PATCH id ต้องได้ 400 พร้อม errors สำหรับคีย์ที่ไม่รู้จักและข้อมูลว่าง
+PATCH {{host}}/menus/4
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### เปลี่ยนประเภทเป็น drink แต่มี spicyLevel เดิม ต้องได้ 400
+PATCH {{host}}/menus/4
+Content-Type: application/json
+
+{
+  "category": "drink"
+}
+
+### อ่านเมนูที่ไม่มี ต้องได้ 404
+GET {{host}}/menus/99
+
+### id ไม่ใช่จำนวนเต็ม ต้องได้ 400 จาก ParseIntPipe
+GET {{host}}/menus/abc
+
+### ลบเมนูรหัส 11 ต้องได้ 204
+DELETE {{host}}/menus/11

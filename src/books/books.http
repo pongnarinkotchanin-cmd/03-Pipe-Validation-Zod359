@@ -1,0 +1,75 @@
+@host = http://localhost:3000/v1
+
+### สำเร็จ: แสดงหนังสือหน้าที่ 1 จำนวน 3 รายการ
+# ตรวจสอบ status 200, data มี 3 รายการ และ meta เป็น
+# { "page": 1, "limit": 3, "total": 10, "totalPages": 4 }
+GET {{host}}/books?page=1&limit=3
+
+### ผิดพลาด: page ต้องมีค่าตั้งแต่ 1
+# ตรวจสอบ status 400 และ errors มี field "page"
+GET {{host}}/books?page=0
+
+### ผิดพลาด: limit ต้องไม่เกิน 50
+# ตรวจสอบ status 400 และ errors มี field "limit"
+GET {{host}}/books?limit=100
+
+### ผิดพลาด: category ต้องเป็นหมวดหนังสือที่รองรับ
+# ตรวจสอบ status 400 และ errors มี field "category"
+GET {{host}}/books?category=unknown
+
+### ผิดพลาด: q ว่างหลัง trim()
+# ตรวจสอบ status 400
+GET {{host}}/books/search?q=
+
+### ผิดพลาด: ไม่ส่ง title และส่ง price ติดลบ
+# ตรวจสอบ status 400 และ errors มี 2 รายการ:
+# title ใช้ข้อความมาตรฐานของ Zod สำหรับค่าที่ขาดหาย
+# price ใช้ข้อความ "ราคาต้องไม่ติดลบ"
+POST {{host}}/books
+Content-Type: application/json
+
+{
+  "author": "ผู้ทดสอบ",
+  "category": "programming",
+  "price": -1,
+  "year": 2567
+}
+
+### สำเร็จ: ไม่ยอมรับ id จากผู้ใช้
+# ตรวจสอบ status 201 และ id เป็น 11 (id: 1 ที่ส่งมาถูกตัดทิ้ง)
+POST {{host}}/books
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "หนังสือทดสอบรายการใหม่",
+  "author": "ผู้ทดสอบ",
+  "category": "programming",
+  "price": 300,
+  "year": 2567
+}
+
+### ผิดพลาด: PATCH ด้วย object ว่าง
+# ตรวจสอบ status 400 และ errors ระบุให้ส่งอย่างน้อย 1 เขตข้อมูล
+PATCH {{host}}/books/3
+Content-Type: application/json
+
+{}
+
+### ผิดพลาด: PATCH ด้วยคีย์ id ที่ไม่รู้จัก
+# ตรวจสอบ status 400 และ errors มี 2 รายการ field "body":
+# คีย์ id ไม่รู้จัก และต้องระบุข้อมูลอย่างน้อย 1 เขตข้อมูล
+PATCH {{host}}/books/3
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### ผิดพลาด: id ไม่ใช่จำนวนเต็ม
+# ตรวจสอบ status 400 จาก ParseIntPipe และไม่มีอาเรย์ errors
+GET {{host}}/books/abc
+
+### ผิดพลาด: ไม่พบหนังสือ
+# ตรวจสอบ status 404 จาก Service
+GET {{host}}/books/99
